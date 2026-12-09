@@ -866,7 +866,11 @@
         return docRef.id;
       } catch (err) {
         console.error(`Gagal menambah ke ${colName}:`, err);
-        showToast(`Gagal menyimpan data (${colName}): ${err.message}`, 'error');
+        if (err.code === 'permission-denied' || (err.message && err.message.includes('permissions'))) {
+          showToast('Izin Firestore Ditolak! Buka Firebase Console > Firestore Database > Rules, lalu ubah izin write menjadi "if request.auth != null;" dan klik Publish.', 'error');
+        } else {
+          showToast(`Gagal menyimpan data (${colName}): ${err.message}`, 'error');
+        }
         throw err;
       }
     }
@@ -884,7 +888,11 @@
         await updateDoc(getDocRef(colName, docId), dataObj);
       } catch (err) {
         console.error(`Gagal update ${colName}/${docId}:`, err);
-        showToast(`Gagal memperbarui data: ${err.message}`, 'error');
+        if (err.code === 'permission-denied' || (err.message && err.message.includes('permissions'))) {
+          showToast('Izin Firestore Ditolak! Periksa Rules di tab Firestore Database > Rules dan klik Publish.', 'error');
+        } else {
+          showToast(`Gagal memperbarui data: ${err.message}`, 'error');
+        }
         throw err;
       }
     }
@@ -2912,7 +2920,13 @@
       state.settings.kamabigus = document.getElementById('cfg-kamabigus').value.trim();
 
       if (!IS_PREVIEW && db) {
-        await setDoc(getDocRef('settings', 'main'), state.settings, { merge: true });
+        try {
+          await ensureFirebaseAuth();
+          await setDoc(getDocRef('settings', 'main'), state.settings, { merge: true });
+        } catch (err) {
+          showToast(`Gagal menyimpan pengaturan ke Firestore: ${err.message}`, 'error');
+          return;
+        }
       }
       updateBrandHeaderUI();
       showToast('Pengaturan pangkalan berhasil disimpan!', 'success');
